@@ -1,127 +1,190 @@
-
 import random
 
 from config import (
     INGREDIENTS_POOL,
     POTIONS_POOL,
-    RECEPI,
-    WIN_ZOLOTO,
+    RECIPE,
+    WIN_GOLD,
     MAX_DAYS,
-    DAILY_ING,
+    DAILY_INGREDIENTS,
+    INGREDIENT_SLOTS,
+    POTION_SLOTS,
+    INGREDIENT_STACK,
+    POTION_STACK
 )
-from inventory import LimitedInventory
+
+from inventory import add_item, remove_item, count_slots
 
 
-class AlchemyGame:
-    def __init__(self):
-        self.den = 1
-        self.zoloto = 0
-        self.inv_ing = LimitedInventory(25, 25)
-        self.inv_pot = LimitedInventory(10, 10)
-        self.start_day()
+day = 1
+gold = 0
 
-    def start_day(self):
-        try:
-            print(f"\n--- Day {self.den} ---")
+ingredients = {}
+potions = {}
 
-            ingredients_list = list(INGREDIENTS_POOL.keys())
 
-            for _ in range(DAILY_ING):
-                ingredient = random.choice(ingredients_list)
+def start_day():
+    global day
 
-                try:
-                    self.inv_ing.add_item(ingredient)
-                except IndexError:
-                    print(f"Inventory full! Lost: {ingredient}")
-                else:
-                    print(f"Received: {ingredient}")
+    try:
+        print(f"\n========== DAY {day} ==========")
 
-        except (ValueError, IndexError) as error:
-            print(f"Day error: {error}")
+        ingredient_list = list(INGREDIENTS_POOL.keys())
 
-        finally:
-            print("Day preparation finished.")
+        for i in range(DAILY_INGREDIENTS):
+            ingredient = random.choice(ingredient_list)
 
-    def craft(self, potion_name):
-        try:
-            if potion_name not in RECEPI:
-                raise ValueError("Potion not found.")
+            result = add_item(
+                ingredients,
+                ingredient,
+                1,
+                INGREDIENT_SLOTS,
+                INGREDIENT_STACK
+            )
 
-            ingredients = RECEPI[potion_name]
-
-            for ingredient in ingredients:
-                if self.inv_ing.slots.get(ingredient, 0) < 1:
-                    raise ValueError("Not enough ingredients.")
-
-            self.inv_pot.add_item(potion_name)
-
-            for ingredient in ingredients:
-                self.inv_ing.remove_item(ingredient)
-
-        except ValueError as error:
-            print(f"Crafting error: {error}")
-
-        except IndexError:
-            print("Potion inventory is full!")
-
-        except KeyError as error:
-            print(f"Ingredient error: {error}")
-
-        else:
-            print(f"Potion crafted: {potion_name}")
-
-        finally:
-            print("Crafting attempt finished.")
-
-    def sell_potions(self):
-        try:
-            print("\n--- Evening sale ---")
-
-            if not self.inv_pot.slots:
-                print("No potions to sell.")
+            if result:
+                print(f"Received: {ingredient}")
             else:
-                total_earned = 0
+                print(f"Lost: {ingredient}")
 
-                for potion_name in list(self.inv_pot.slots.keys()):
-                    quantity = self.inv_pot.slots[potion_name]
-                    price = POTIONS_POOL[potion_name]
-                    total_price = quantity * price
+    except (ValueError, IndexError, KeyError) as error:
+        print(f"Day error: {error}")
 
-                    total_earned += total_price
+    else:
+        print("You received your daily ingredients.")
 
-                    self.inv_pot.remove_item(potion_name, quantity)
+    finally:
+        print("Day preparation finished.")
 
-                    print(
-                        f"Sold {potion_name} x{quantity} "
-                        f"for {total_price} gold."
-                    )
 
-                self.zoloto += total_earned
+def show_recipes():
+    try:
+        print("\n========== RECIPES ==========")
 
-                print(f"Earned today: {total_earned} gold.")
-                print(f"Total gold: {self.zoloto}.")
+        for name, items in RECIPE.items():
+            print(f"{name}: {items[0]} + {items[1]}")
 
-        except (KeyError, ValueError) as error:
-            print(f"Sale error: {error}")
+    except (KeyError, IndexError) as error:
+        print(f"Recipe error: {error}")
 
+    finally:
+        print("Recipe list finished.")
+
+
+def craft_potion(number):
+    try:
+        if number < 1 or number > 50:
+            raise ValueError("Potion number must be from 1 to 50.")
+
+        potion_name = f"Potion_{number}"
+        recipe = RECIPE[potion_name]
+
+        for ingredient in recipe:
+            if ingredients.get(ingredient, 0) < 1:
+                raise ValueError(f"Not enough {ingredient}.")
+
+        result = add_item(
+            potions,
+            potion_name,
+            1,
+            POTION_SLOTS,
+            POTION_STACK
+        )
+
+        if not result:
+            raise IndexError("Potion inventory is full!")
+
+        for ingredient in recipe:
+            remove_item(ingredients, ingredient, 1)
+
+    except (ValueError, KeyError, IndexError) as error:
+        print(f"Crafting error: {error}")
+
+    else:
+        print(f"Successfully crafted {potion_name}!")
+
+    finally:
+        print("Crafting finished.")
+
+
+def sell_potions():
+    global gold
+
+    try:
+        print("\n========== EVENING SALE ==========")
+
+        if not potions:
+            print("There are no potions to sell.")
         else:
-            print("Sale completed.")
+            total = 0
 
-        finally:
-            print("Evening sale finished.")
+            for name, quantity in list(potions.items()):
+                price = POTIONS_POOL[name]
+                total_price = price * quantity
 
-        if self.zoloto < WIN_ZOLOTO:
-            if self.den >= MAX_DAYS:
-                self.den = MAX_DAYS + 1
-            else:
-                self.den += 1
-                self.start_day()
+                total += total_price
 
-    def check_status(self):
-        if self.zoloto >= WIN_ZOLOTO:
-            return "WIN"
+                print(
+                    f"Sold {name} x{quantity} "
+                    f"for {total_price} gold."
+                )
 
-        if self.den > MAX_DAYS:
-            return "LOSE"
+            gold += total
+            potions.clear()
 
-        return "PLAY"
+            print(f"Earned today: {total} gold.")
+            print(f"Total gold: {gold}.")
+
+    except (ValueError, KeyError) as error:
+        print(f"Sale error: {error}")
+
+    else:
+        print("Sale completed.")
+
+    finally:
+        print("Evening sale finished.")
+
+
+def show_status():
+    print("\n========== PLAYER STATUS ==========")
+    print(f"Day: {day}/{MAX_DAYS}")
+    print(f"Gold: {gold}/{WIN_GOLD}")
+    print(
+        f"Ingredients slots: "
+        f"{count_slots(ingredients, INGREDIENT_STACK)}"
+        f"/{INGREDIENT_SLOTS}"
+    )
+    print(
+        f"Potion slots: "
+        f"{count_slots(potions, POTION_STACK)}"
+        f"/{POTION_SLOTS}"
+    )
+
+
+def check_game():
+    if gold >= WIN_GOLD:
+        return "WIN"
+
+    if day > MAX_DAYS:
+        return "LOSE"
+
+    return "PLAY"
+
+
+def end_day():
+    global day
+
+    try:
+        sell_potions()
+
+        if gold < WIN_GOLD:
+            day += 1
+
+            if day <= MAX_DAYS:
+                start_day()
+
+    except (ValueError, KeyError, IndexError) as error:
+        print(f"End day error: {error}")
+
+    finally:
+        print("Day ended.")
