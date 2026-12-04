@@ -76,5 +76,10 @@ def show_inventory(inventory, max_slots, max_stack):
     if not inventory:
         print("Inventory is empty.")
     else:
-        for name, quantity in inventory.items():
-            print(f"{name}: {quantity}")
+        items = map(
+            lambda item: f"{item[0]}: {item[1]}",
+            inventory.items()
+        )
+
+        for item in items:
+            print(item)
