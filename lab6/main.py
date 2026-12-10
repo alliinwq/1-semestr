@@ -1,14 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from telegram import Update
-from telegram.ext import (
-    Application,
-    CommandHandler,
-    MessageHandler,
-    ContextTypes,
-    filters
-)
+from telegram.ext import Application, CommandHandler, MessageHandler, filters
 
 from decorator import check_length
 
@@ -18,13 +11,11 @@ async def answer(update, context):
     return update.message.text
 
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Привіт! Напиши мені повідомлення."
-    )
+async def start(update, context):
+    await update.message.reply_text("Привіт! Напиши мені повідомлення.")
 
 
-async def message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def message(update, context):
     result = await answer(update, context)
 
     if result:
@@ -43,9 +34,7 @@ def main():
         bot = Application.builder().token(token).build()
 
         bot.add_handler(CommandHandler("start", start))
-        bot.add_handler(
-            MessageHandler(filters.TEXT & ~filters.COMMAND, message)
-        )
+        bot.add_handler(MessageHandler(filters.TEXT, message))
 
         print("Бот працює!")
         bot.run_polling()
